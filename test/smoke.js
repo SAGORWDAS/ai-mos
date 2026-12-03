@@ -5,8 +5,17 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'mkt-'));
 const realFetch = global.fetch;
 global.fetch = async (url, opt) => {
   url = String(url);
-  if (url.includes('/v1/responses') && opt.body.includes('HIRE')) return new Response(JSON.stringify({ output: [{ content: [{ type: 'output_text', text: "[{\"url\":\"https://www.airtasker.com/tasks/new-site-1\",\"platform\":\"Airtasker\",\"need\":\"redesign\",\"title\":\"Redesign our plumbing site\",\"summary\":\"Old site, wants mobile\",\"business_website\":\"janedoe.design\"},{\"url\":\"not-a-link\"}]" }] }], usage: {} }));
+  if (url.includes('/v1/responses') && opt.body.includes('PUBLIC posts')) return new Response(JSON.stringify({ output: [{ content: [{ type: 'output_text', text: "[{\"url\":\"https://www.airtasker.com/tasks/new-site-1\",\"platform\":\"Airtasker\",\"need\":\"redesign\",\"title\":\"Redesign our plumbing site\",\"summary\":\"Old site, wants mobile\",\"business_website\":\"janedoe.design\"},{\"url\":\"not-a-link\"}]" }] }], usage: {} }));
   if (url.includes('/v1/responses')) return new Response(JSON.stringify({ output: [{ content: [{ type: 'output_text', text: 'Here: [{"company":"Bolt Co","website":"https://boltco.io","contact_name":"Ben","email":"","why":"growing team"}]' }] }], usage: { input_tokens: 500, output_tokens: 200 } }));
+  if (url.startsWith('https://nominatim.openstreetmap.org')) return new Response('[{"boundingbox":["-35.1","-34.7","138.4","138.8"]}]');
+  if (url.includes('/api/interpreter')) return new Response(JSON.stringify({ elements: [
+    { type: 'node', id: 1, tags: { name: 'Smile Dental', website: 'https://smiledental.test', 'addr:suburb': 'Unley' } },
+    { type: 'node', id: 2, tags: { name: 'ChainCo Dental', brand: 'ChainCo', website: 'https://chainco.test' } },
+    { type: 'node', id: 3, tags: { name: 'No Web Dental' } }] }));
+  if (url.startsWith('https://smiledental.test')) return new Response(url.endsWith('/contact') ? 'email info@smiledental.test' : 'welcome');
+  if (url.startsWith('https://api.hunter.io')) return new Response(JSON.stringify({ data: { emails: [
+    { value: 'tom@smiledental.test', first_name: 'Tom', last_name: 'Ng', position: 'Receptionist', confidence: 95 },
+    { value: 'liz@smiledental.test', first_name: 'Liz', last_name: 'Park', position: 'Practice Owner', seniority: 'executive', confidence: 90 }] } }));
   if (url.startsWith('https://dir.test')) {
     const pages = {
       '/': '<a href="/about/">About</a><a href="/categories/">Cats</a>',
@@ -24,7 +33,7 @@ global.fetch = async (url, opt) => {
   if (url.startsWith('https://boltco.io')) return new Response(url.endsWith('/contact') ? '<a href="mailto:hello@boltco.io">x</a> privacy@boltco.io' : 'no email here');
   if (!url.includes('api.openai.com')) return realFetch(url, opt);
   const sys = JSON.parse(opt.body).messages[0].content;
-  const out = sys.includes('public posts') ? '{"replies":[{"id":1,"reply":"Happy to help with the redesign"}]}' : sys.includes('30-day') ? '## Goal\n- win' :
+  const out = sys.includes('OpenStreetMap tagging') ? '{"tags":[["amenity","dentist"]]}' : sys.includes('public posts') ? '{"replies":[{"id":1,"reply":"Happy to help with the redesign"}]}' : sys.includes('30-day') ? '## Goal\n- win' :
     sys.includes('variations') ? '{"items":["post A","post B"]}' :
     sys.includes('qualify') ? '{"scores":[{"id":1,"score":82,"reason":"good fit"}]}' :
     sys.includes('first-touch') ? '{"subject":"quick idea","body":"Hi Ann, ..."}' :
@@ -74,7 +83,7 @@ const call = (k, b = {}, id = 0, q = '') => routes[k](b, id, new URLSearchParams
   assert.ok(st.usage.total > 0 && !st.settings.openai_key.startsWith('sk'));
   // ---- autopilot ----
   const engine = require('../lib/engine');
-  await call('POST /api/settings', { autopilot: '1', signals: '0', work_start: '0', work_end: '24', booking_link: 'https://cal.com/sam' });
+  await call('POST /api/settings', { autopilot: '1', signals: '0', osm: '0', work_start: '0', work_end: '24', booking_link: 'https://cal.com/sam' });
   inbox = [];
   sent.length = 0;
   await engine.tick();
@@ -119,6 +128,28 @@ const call = (k, b = {}, id = 0, q = '') => routes[k](b, id, new URLSearchParams
   assert.equal(call('GET /api/leads').find((l) => l.id === sg[0].lead_id).source, 'signal');
   assert.equal(call('GET /api/signals')[0].need, 'redesign');
   assert.equal((await require('../lib/signals').findSignals()).length, 0, 'never lists a post twice');
+  // OpenStreetMap: real businesses with a website → public email; chains and no-website places skipped
+  const { setSetting } = require('../lib/db');
+  setSetting('niches', 'Dentists'); setSetting('places', 'Adelaide SA');
+  assert.equal(await require('../lib/osm').findLeads(3), 1);
+  const sd = call('GET /api/leads').find((l) => l.company === 'Smile Dental');
+  assert.ok(sd && sd.email === 'info@smiledental.test' && sd.source === 'osm');
+  assert.equal(await require('../lib/osm').findLeads(3), 0, 'never re-reads a map place');
+  // Hunter: generic inbox → named decision-maker matching the brand's roles, within the monthly limit
+  await call('POST /api/brand', { name: 'Acme Cakes', offer: 'cakes', roles: 'owner, director' });
+  const hunter = require('../lib/hunter');
+  assert.equal(await hunter.enrich(sd), false, 'no key: no call');
+  setSetting('hunter_key', 'hk'); setSetting('hunter_monthly', '1');
+  assert.equal(await hunter.enrich(sd), true);
+  const sd2 = call('GET /api/leads').find((l) => l.id === sd.id);
+  assert.deepEqual([sd2.email, sd2.name], ['liz@smiledental.test', 'Liz Park']);
+  assert.equal(hunter.quota().used, 1);
+  assert.equal(await hunter.enrich({ id: 999, email: 'info@other.test', website: 'x' }), false, 'monthly limit respected');
+  // product type: web studio vs anything else
+  const { sellsWebsites } = require('../lib/agents');
+  assert.equal(sellsWebsites({ offer: 'cakes' }), false);
+  assert.equal(sellsWebsites({ services: 'Website redesign: old sites' }), true);
+  assert.equal(sellsWebsites({ offer: 'web design', web_service: 'no' }), false);
   console.log('smoke test passed ✓');
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -122,7 +122,7 @@ pages.sources = async () => {
   const list = await api('/sources'), s = S.settings;
   return `${head('Lead sources', 'Where the team looks for genuine, well-paying buyers. Target markets are the main source; directories are optional extras.')}
   <div class="card"><h2>Target markets</h2>
-    <div class="hint" style="margin-top:0">Each search takes the next business type and city, so leads stay fresh and varied. Businesses whose customers are worth a lot (clinics, law, finance, building, real estate) pay most for a better website. Sites that already look modern are skipped.</div>
+    <div class="hint" style="margin-top:0">Each search takes the next business type and city, so leads stay fresh and varied. Businesses whose customers are worth a lot (clinics, law, finance, building, real estate) usually pay best. Reading your website on the Brand page fills these in for you.${S.settings && /yes/i.test(S.brand.web_service || '') ? ' Sites that already look modern are skipped.' : ''}</div>
     <div class="grid g2" style="margin-top:14px"><div><label>Business types (one per line)</label><textarea id="ni" style="min-height:220px">${esc(s.niches || '')}</textarea></div>
     <div><label>Cities or regions (one per line)</label><textarea id="pl" style="min-height:220px">${esc(s.places || '')}</textarea></div></div>
     <div class="row" style="margin-top:12px"><span class="mute sp">Leave business types empty to use “Who should it find?” below.</span><button class="btn p" id="mk">Save markets</button></div></div>
@@ -135,6 +135,8 @@ pages.sources = async () => {
       <label class="switch" title="Use in autopilot"><input type="checkbox" data-act="${src.id}" ${src.active ? 'checked' : ''}><span></span></label>
       <button class="btn s" data-run="${src.id}">Run now</button><button class="btn s ghost danger" data-del="${src.id}">Remove</button></div>
       <div class="chips" style="margin-top:14px">${cats.slice(0, 14).map((c) => `<span class="pill">${esc(c.name)}</span>`).join('')}${cats.length > 14 ? `<span class="pill">+${cats.length - 14} more</span>` : ''}</div></div>`; }).join('')}
+  <div class="card"><div class="row"><div class="sp"><h2 style="margin:0">OpenStreetMap <span class="pill ok">free</span></h2><div class="mute">Real local businesses from open map data, with their own website and public email. No key, no cost. Runs first for each business type and city above.</div></div>
+    <label class="switch"><input type="checkbox" id="osm" ${s.osm !== '0' ? 'checked' : ''}><span></span></label></div></div>
   <div class="card"><div class="row"><div class="sp"><h2 style="margin:0">Web search</h2><div class="mute">When directories run dry, OpenAI web search finds more. Each search costs about $0.03.</div></div>
     <label class="switch"><input type="checkbox" id="ws" ${s.web_search !== '0' ? 'checked' : ''}><span></span></label></div>
     <div class="grid g2" style="margin-top:16px"><div><label>Who should it find?</label><select id="tg">${[['both', 'Both: people and companies'], ['people', 'People: freelancers, consultants, coaches…'], ['companies', 'Companies only']].map(([v, l]) => `<option value="${v}" ${s.target === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -176,6 +178,7 @@ pages.sources.on = () => {
   $$('[data-del]').forEach((b) => (b.onclick = () => act(b, async () => { await api('/sources/' + b.dataset.del, null, 'DELETE'); go(); })));
   $('#mk').onclick = (e) => act(e.target, async () => { await api('/settings', { niches: $('#ni').value.trim(), places: $('#pl').value.trim() }); await refresh(); toast('Target markets saved'); });
   $('#ws').onchange = (e) => api('/settings', { web_search: e.target.checked ? '1' : '0' });
+  $('#osm').onchange = (e) => api('/settings', { osm: e.target.checked ? '1' : '0' });
   $('#tg').onchange = (e) => api('/settings', { target: e.target.value });
   $('#sh').onchange = (e) => api('/brand', { ...S.brand, search_hint: e.target.value });
 };
@@ -312,10 +315,10 @@ pages.inbox.on = () => {
 let sigTab = 'new';
 pages.signals = async () => {
   const list = await api('/signals?status=' + sigTab);
-  return `${head('Website requests', 'People who posted publicly that they want a new website or a redesign. Each weekday the team finds new posts, looks up the poster’s business, and emails them automatically when they publish an email. Nothing for you to do.', '<button class="btn p" id="sf">Search now</button>')}
+  return `${head('Buying signals', 'People who posted publicly that they want to buy what you sell. Each weekday the team finds new posts, looks up the poster’s business, and emails them automatically when they publish an email. Nothing for you to do.', '<button class="btn p" id="sf">Search now</button>')}
   <div class="row" style="margin-bottom:14px"><label class="switch"><input type="checkbox" id="son" ${S.settings.signals !== '0' ? 'checked' : ''}><span></span></label><span class="mute sp">Search every day (about $0.03 a search)</span>
     <div class="tabs">${[['new', 'Recent'], ['done', 'Hidden']].map(([k, l]) => `<button class="${sigTab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div></div>
-  ${list.length ? list.map((s) => `<div class="card" data-id="${s.id}"><div class="row"><span class="pill ${s.need === 'new' ? 'acc' : 'gold'}">${s.need === 'new' ? 'New website' : 'Redesign'}</span><span class="pill">${esc(s.platform)}</span>
+  ${list.length ? list.map((s) => `<div class="card" data-id="${s.id}"><div class="row"><span class="pill ${s.need === 'new' ? 'acc' : 'gold'}">${esc({ new: 'New website', redesign: 'Redesign' }[s.need] || s.need || 'Request')}</span><span class="pill">${esc(s.platform)}</span>
       <span class="mute sp">${esc([s.location, s.posted].filter(Boolean).join(' · '))}</span>${s.lead_id ? '<span class="pill ok">emailed automatically</span>' : '<span class="pill" title="No public email found. Optional: reply on the post yourself.">no email found</span>'}</div>
     <p style="margin:12px 0 4px;font-family:var(--serif);font-size:18px">${esc(s.title || s.name || '')}</p><p class="mute" style="margin:0 0 12px">${esc(s.summary)}</p>
     <div class="row" style="margin-top:12px"><a class="btn s ghost" href="${esc(s.url)}" target="_blank" rel="noopener">Open post</a><span class="sp"></span>
@@ -323,7 +326,7 @@ pages.signals = async () => {
     : `<div class="card empty">${sigTab === 'new' ? 'No requests yet. Press “Search now”, or wait for the daily search.' : 'Nothing here yet.'}</div>`}`;
 };
 pages.signals.on = () => {
-  $('#sf').onclick = (e) => act(e.target, async () => bgMsg(await api('/signals/find', {}), 'Search for website requests'));
+  $('#sf').onclick = (e) => act(e.target, async () => bgMsg(await api('/signals/find', {}), 'Search for buying signals'));
   $('#son').onchange = (e) => api('/settings', { signals: e.target.checked ? '1' : '0' });
   $$('[data-tab]').forEach((b) => (b.onclick = () => { sigTab = b.dataset.tab; go(); }));
   $$('.card[data-id]').forEach((c) => {
@@ -342,7 +345,10 @@ const BRAND = [
   ['hook', 'Free offer that gets a first “yes”', 'Free homepage mockup of their business in 48 hours', 1],
   ['pricing', 'Pricing', 'From $990 one-off or $49/month'], ['proof', 'Proof (real only)', '40+ local sites built, 4.9★ Google'],
   ['tone', 'Voice', 'Friendly, plain English, no jargon'], ['avoid', 'Never say', 'cheap, guaranteed #1 on Google'],
-  ['cta', 'Main call to action', 'Book a 15-minute call'], ['search_hint', 'Where to find buyers', 'Trades and cafés in South Australia', 1],
+  ['cta', 'Main call to action', 'Book a 15-minute call'], ['roles', 'Who decides to buy (job titles)', 'Owner, practice manager, director'],
+  ['search_hint', 'Where to find buyers', 'Trades and cafés in South Australia', 1],
+  ['signal', 'What a ready buyer posts online', 'A business asking to hire someone to build or redesign their website', 1],
+  ['web_service', 'Do you sell websites? (yes / no)', 'yes'],
 ];
 pages.brand = () => `${head('Brand', 'Everything the team writes comes from this page. Be specific and honest: it never claims anything that isn’t here.')}
   <div class="card"><label>Refresh from your website</label>
@@ -351,7 +357,10 @@ pages.brand = () => `${head('Brand', 'Everything the team writes comes from this
     ${BRAND.map(([k, l, ph, wide]) => `<div class="f" ${wide ? 'style="grid-column:1/-1"' : ''}><label>${l}</label>${wide ? `<textarea name="${k}" placeholder="${ph}" style="min-height:62px">${esc(S.brand[k] || '')}</textarea>` : `<input name="${k}" placeholder="${ph}" value="${esc(S.brand[k] || '')}">`}</div>`).join('')}
   </div><button class="btn p">Save brand</button></form>`;
 pages.brand.on = () => {
-  $('#auto').onclick = (e) => act(e.target, async () => { const r = await api('/brand/autofill', { url: $('#url').value }); for (const [k, v] of Object.entries(r)) { const el = $(`[name=${k}]`); if (el && v) el.value = v; } toast('Filled in from your website. Check it, then save.'); });
+  $('#auto').onclick = (e) => act(e.target, async () => { const r = await api('/brand/autofill', { url: $('#url').value }); for (const [k, v] of Object.entries(r)) { const el = $(`[name=${k}]`); if (el && v) el.value = v; }
+    if (r.niches?.length && confirm(`Also set your target markets from your website?\n\nBusiness types: ${r.niches.join(', ')}\nPlaces: ${(r.places || []).join(', ') || '(keep current)'}`))
+      await api('/settings', { niches: r.niches.join('\n'), ...(r.places?.length ? { places: r.places.join('\n') } : {}) });
+    toast('Filled in from your website. Check it, then save.'); });
   $('#bf').onsubmit = (e) => { e.preventDefault(); act(e.submitter, async () => { await api('/brand', Object.fromEntries(new FormData(e.target))); await refresh(); toast('Brand saved'); }); };
 };
 
@@ -427,6 +436,9 @@ pages.settings = () => {
     ${f('work_start', 'Send emails from (hour)', 'Monday to Friday.', 'number')}
     ${f('work_end', 'Until (hour)', 'Your daily report is sent then.', 'number')}
     ${f('timezone', 'Time zone', 'Hours follow this zone, e.g. Australia/Adelaide, Australia/Sydney.')}</div></div>
+  <div class="card"><div class="row"><h2 class="sp">Hunter.io <span class="mute" style="font-size:14px;font-weight:400">optional, free plan</span></h2>${badge(!!s.hunter_key)}</div>
+    <p class="mute" style="margin-top:0">Finds the owner’s or manager’s own email when a business only shows info@ or hello@. Free plan: 25 searches a month, no card. Only used on leads about to be emailed. Sign up at hunter.io → API → copy key.</p>
+    <div class="grid g2">${f('hunter_key', 'API key', '', 'password')}${f('hunter_monthly', 'Max searches a month', 'Keep at 25 to stay free.', 'number')}</div></div>
   <div class="card"><h2>Sending rules</h2><div class="grid g3">
     ${f('daily_cap', 'Max emails a day', '20–40 is safe for a normal Gmail account.', 'number')}
     ${f('followup_days', 'Follow up after (days)', '', 'number')}
@@ -452,11 +464,21 @@ function modal(title, html, on) {
   $('.hd button', d).onclick = () => d.close(); d.onclose = () => d.remove();
   on && on(d);
 }
+// Numbers on stat cards count up on first view (skipped when the device asks for reduced motion).
+function countUp() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  $$('.stat b').forEach((el) => {
+    const end = +el.textContent; if (!(end > 0)) return;
+    const t0 = performance.now(), dur = 700;
+    const step = (t) => { const k = Math.min(1, (t - t0) / dur); el.textContent = Math.round(end * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
 async function go() {
   const p = (location.hash.replace(/^#\/?/, '') || 'home').split('?')[0];
   const page = pages[p] || pages.home;
   $$('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.p === (pages[p] ? p : 'home')));
-  try { await refresh(); $('#view').innerHTML = await page(); page.on && page.on(); }
+  try { await refresh(); $('#view').innerHTML = await page(); page.on && page.on(); countUp(); }
   catch (e) { if (!$('#login')) $('#view').innerHTML = `<div class="card empty">${esc(e.message)}</div>`; }
 }
 addEventListener('hashchange', go);
