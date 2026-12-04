@@ -34,7 +34,7 @@ global.fetch = async (url, opt) => {
   if (url.startsWith('https://boltco.io')) return new Response(url.endsWith('/contact') ? '<a href="mailto:hello@boltco.io">x</a> privacy@boltco.io' : 'no email here');
   if (!url.includes('api.openai.com')) return realFetch(url, opt);
   const sys = JSON.parse(opt.body).messages[0].content;
-  const out = sys.includes('OpenStreetMap tagging') ? '{"tags":[["amenity","dentist"]]}' : sys.includes('public posts') ? '{"replies":[{"id":1,"reply":"Happy to help with the redesign"}]}' : sys.includes('30-day') ? '## Goal\n- win' :
+  const out = sys.includes('conversion expert') ? '{"issues":["No customer reviews or testimonials on the homepage"]}' : sys.includes('OpenStreetMap tagging') ? '{"tags":[["amenity","dentist"]]}' : sys.includes('public posts') ? '{"replies":[{"id":1,"reply":"Happy to help with the redesign"}]}' : sys.includes('30-day') ? '## Goal\n- win' :
     sys.includes('variations') ? '{"items":["post A","post B"]}' :
     sys.includes('qualify') ? '{"scores":[{"id":1,"score":82,"reason":"good fit"}]}' :
     sys.includes('first-touch') ? '{"subject":"quick idea","body":"Hi Ann, ..."}' :
@@ -161,6 +161,11 @@ const call = (k, b = {}, id = 0, q = '') => routes[k](b, id, new URLSearchParams
   // deep check: a modern-looking site still gets exact, specific reasons
   const deep = await auditSite('https://modern.test');
   assert.ok(!/no obvious issues/.test(deep) && /Page title is just "Home"/.test(deep) && /H1/.test(deep) && /alt text/.test(deep), deep);
+  // a site that passes every technical check still gets AI-found, specific reasons
+  const good = '<html><head><meta name="viewport" content="width=device-width"><title>Smith Plumbing Adelaide</title><meta name="description" content="Licensed plumbers in Adelaide since 1990"><meta property="og:image" content="x"><link rel="icon" href="/f.ico"><script type="application/ld+json">{}</script></head><body><h1>Plumbers</h1><form></form><a href="tel:1">call</a> © 2026</body></html>';
+  const realF = global.fetch; global.fetch = async (u, o) => String(u).startsWith('https://good.test') ? new Response(String(u).endsWith('sitemap.xml') ? '<urlset></urlset>' : good) : realF(u, o);
+  assert.match(await auditSite('https://good.test'), /No customer reviews/);
+  global.fetch = realF;
   console.log('smoke test passed ✓');
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
