@@ -12,6 +12,7 @@ Also daily: "Buying signals" (public posts asking for what the brand sells; for 
 ## Code
 - `server.js` opens the port first (Hostinger needs listen() < 3s), then loads `lib/app.js` (routes, login, background jobs, static files with hashed asset URLs).
 - `lib/db.js` SQLite (`node:sqlite`) + settings defaults. Hosted data dir: `~/ai-marketing-data` (= `/home/u144242772/domains/app.goldenliningsolution.com/ai-marketing-data`), survives redeploys.
+- `lib/ai.js` accepts an OpenAI key or an OpenRouter key (sk-or-…, owner uses this): base URL + "openai/" model prefix switch automatically; web search needs a real OpenAI key.
 - `lib/engine.js` autopilot tick, send rules, signature, time zone clock. `lib/agents.js` all AI prompts (HUMAN writing rules). `lib/finder.js` web search + email finding. `lib/signals.js` buying signals. `lib/sources.js` directories. `lib/osm.js` OpenStreetMap leads (Nominatim + Overpass with 4 free mirrors, cached bbox/tags): with website → email lead (redesign); no website (or only a Facebook/Instagram page) → emailed if the map lists an email, else phone → "To call" list (new website; only when selling websites; both rare on the map). `lib/hunter.js` optional Hunter.io free plan (25/month) swaps info@ for a named decision-maker right before the first email. `lib/audit.js` site check.
 - Product type: `agents.sellsWebsites()` (brand.web_service yes/no, else guessed). Reading a website fills brand + roles, signal, niches, places.
 - UI: Inter font (Google Fonts), indigo gradient theme, CSS animations (off with reduced motion).
