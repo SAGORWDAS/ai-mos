@@ -15,6 +15,7 @@ Also daily: "Buying signals" (public posts asking for what the brand sells; for 
 - `lib/engine.js` autopilot tick, send rules, signature, time zone clock. `lib/agents.js` all AI prompts (HUMAN writing rules). `lib/finder.js` web search + email finding. `lib/signals.js` buying signals. `lib/sources.js` directories. `lib/osm.js` OpenStreetMap leads (Nominatim + Overpass with 4 free mirrors, cached bbox/tags): with website → email lead (redesign); no website (or only a Facebook/Instagram page) → emailed if the map lists an email, else phone → "To call" list (new website; only when selling websites; both rare on the map). `lib/hunter.js` optional Hunter.io free plan (25/month) swaps info@ for a named decision-maker right before the first email. `lib/audit.js` site check.
 - Product type: `agents.sellsWebsites()` (brand.web_service yes/no, else guessed). Reading a website fills brand + roles, signal, niches, places.
 - UI: Inter font (Google Fonts), indigo gradient theme, CSS animations (off with reduced motion).
+- `presets/`: niche list (653 categories from riverlandlink.com.au, competitors/non-buyers removed, shuffled) and 79 cities in English-speaking first-world countries (AU, NZ, UK, IE, CA, US, SG). Loaded into live settings Dec 2026. Not in the deploy zip.
 - `public/` vanilla JS SPA, no build.
 - Test: `npm test` (OpenAI + Gmail mocked). Run locally: `npm start` → http://localhost:3000.
 
@@ -28,7 +29,7 @@ Also daily: "Buying signals" (public posts asking for what the brand sells; for 
 Env on Hostinger: `HOST=0.0.0.0`, `APP_PASSWORD` (never write it down). Cron job: every 10 min `wget -q -O /dev/null https://app.goldenliningsolution.com/`.
 
 ## Live settings (Nov 2026)
-gpt-4.1-mini, 5 leads/day, cap 30/day, Australia/Adelaide, Autopilot on, signature set (uses `{name}`), 12 niches × 5 capital cities.
+gpt-4.1-mini, 5 leads/day, cap 30/day, Australia/Adelaide, Autopilot on, signature set (uses `{name}`), 653 niches × 79 cities (presets/), Web search + Buying signals off, OpenStreetMap on.
 Owner still to add: their name, OpenAI key, Gmail App Password, booking link. Claude never types keys or passwords.
 
 ## Owner preferences

@@ -1,0 +1,79 @@
+Sydney NSW, Australia
+Melbourne VIC, Australia
+Brisbane QLD, Australia
+Perth WA, Australia
+Adelaide SA, Australia
+Gold Coast QLD, Australia
+Canberra ACT, Australia
+Newcastle NSW, Australia
+Hobart TAS, Australia
+Sunshine Coast QLD, Australia
+Geelong VIC, Australia
+Wollongong NSW, Australia
+Townsville QLD, Australia
+Cairns QLD, Australia
+Darwin NT, Australia
+Auckland, New Zealand
+Wellington, New Zealand
+Christchurch, New Zealand
+Hamilton, New Zealand
+Tauranga, New Zealand
+London, United Kingdom
+Birmingham, United Kingdom
+Manchester, United Kingdom
+Leeds, United Kingdom
+Glasgow, United Kingdom
+Liverpool, United Kingdom
+Bristol, United Kingdom
+Edinburgh, United Kingdom
+Sheffield, United Kingdom
+Cardiff, United Kingdom
+Belfast, United Kingdom
+Nottingham, United Kingdom
+Leicester, United Kingdom
+Newcastle upon Tyne, United Kingdom
+Brighton, United Kingdom
+Dublin, Ireland
+Cork, Ireland
+Galway, Ireland
+Limerick, Ireland
+Toronto, Canada
+Vancouver, Canada
+Calgary, Canada
+Edmonton, Canada
+Ottawa, Canada
+Winnipeg, Canada
+Hamilton, Ontario, Canada
+Halifax, Nova Scotia, Canada
+Victoria, British Columbia, Canada
+New York City, USA
+Los Angeles, USA
+Chicago, USA
+Houston, USA
+Phoenix, Arizona, USA
+Philadelphia, USA
+San Antonio, USA
+San Diego, USA
+Dallas, USA
+Austin, Texas, USA
+San Jose, California, USA
+Jacksonville, Florida, USA
+Columbus, Ohio, USA
+Charlotte, North Carolina, USA
+Indianapolis, USA
+San Francisco, USA
+Seattle, USA
+Denver, USA
+Washington, D.C., USA
+Boston, USA
+Nashville, USA
+Portland, Oregon, USA
+Las Vegas, USA
+Atlanta, USA
+Miami, USA
+Minneapolis, USA
+Tampa, USA
+Orlando, USA
+Salt Lake City, USA
+Raleigh, USA
+Singapore
