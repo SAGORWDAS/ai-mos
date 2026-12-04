@@ -36,7 +36,7 @@ Owner still to add: their name, OpenAI key, Gmail App Password, booking link. Cl
 ## Owner preferences
 - Cost is the main concern (~$2/month now). Owner said (Dec 2026): never add anything that needs payment; prefer free/open-source tools.
 - Answers short, flows as arrows (A → B → C).
-- Emails must read human: short, specific, no clichés, signature added automatically.
+- Emails must read human: short, specific, no clichés, signature added automatically. Owner (Dec 2026): first emails max 2-3 lines (greeting + 2 sentences, 20-40 words); follow-ups 1-2 sentences.
 - Ask before big or risky changes; small fixes can just be done, then tested and deployed.
 
 ## Later (owner said "later")
