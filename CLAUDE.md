@@ -22,6 +22,8 @@ Also daily: "Buying signals" (public posts asking for what the brand sells; for 
 1. `npm test`, commit, `git push origin master:app`
 2. `git archive -o ai-marketing-team.zip HEAD package.json package-lock.json server.js lib public README.md`
 3. hPanel → app.goldenliningsolution.com → Deployments → Settings and redeploy → "Upload new files". **The owner uploads the zip.**
+   Or Claude does it (repo is public): owner logs in to hPanel in the browser pane → Claude selects "Upload new files" → runs page JS that fetches the same files from raw.githubusercontent.com/SAGORWDAS/ai-mos/<commit>/..., builds a stored (uncompressed) zip, and sets it on input[type=file][accept*=".zip"] via DataTransfer + change event. Worked Dec 2026.
+   hPanel may show "Domain isn't pointing to your site": ignore if the app loads.
 4. Click "Save and redeploy" (a Hostinger tip box often covers it: click the button via JS), wait ~20 s, verify `/api/state`.
 Env on Hostinger: `HOST=0.0.0.0`, `APP_PASSWORD` (never write it down). Cron job: every 10 min `wget -q -O /dev/null https://app.goldenliningsolution.com/`.
 
