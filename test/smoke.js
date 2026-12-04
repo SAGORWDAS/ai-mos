@@ -11,7 +11,7 @@ global.fetch = async (url, opt) => {
   if (url.includes('/api/interpreter')) return new Response(JSON.stringify({ elements: [
     { type: 'node', id: 1, tags: { name: 'Smile Dental', website: 'https://smiledental.test', 'addr:suburb': 'Unley' } },
     { type: 'node', id: 2, tags: { name: 'ChainCo Dental', brand: 'ChainCo', website: 'https://chainco.test' } },
-    { type: 'node', id: 3, tags: { name: 'No Web Dental', phone: '08 8111 2222' } }, { type: 'node', id: 4, tags: { name: 'No Phone Dental' } }] }));
+    { type: 'node', id: 3, tags: { name: 'No Web Dental', phone: '08 8111 2222' } }, { type: 'node', id: 4, tags: { name: 'No Phone Dental' } }, { type: 'node', id: 5, tags: { name: 'Map Mail Dental', email: 'smile.mapmail@gmail.com' } }, { type: 'node', id: 6, tags: { name: 'FB Dental', website: 'https://facebook.com/fbdental', 'contact:email': 'fb@fbdental.com.au', phone: '08 8333 4444' } }] }));
   if (url.startsWith('https://smiledental.test')) return new Response(url.endsWith('/contact') ? 'email info@smiledental.test' : 'welcome');
   if (url.startsWith('https://api.hunter.io')) return new Response(JSON.stringify({ data: { emails: [
     { value: 'tom@smiledental.test', first_name: 'Tom', last_name: 'Ng', position: 'Receptionist', confidence: 95 },
@@ -132,9 +132,12 @@ const call = (k, b = {}, id = 0, q = '') => routes[k](b, id, new URLSearchParams
   const { setSetting } = require('../lib/db');
   setSetting('niches', 'Dentists'); setSetting('places', 'Adelaide SA');
   await call('POST /api/brand', { name: 'Acme Web', offer: 'Website redesign', web_service: 'yes' });
-  assert.equal(await require('../lib/osm').findLeads(3), 1);
+  assert.equal(await require('../lib/osm').findLeads(5), 3, '1 with a website + 2 with no website but a map email');
   const sd = call('GET /api/leads').find((l) => l.company === 'Smile Dental');
   assert.ok(sd && sd.email === 'info@smiledental.test' && sd.source === 'osm');
+  const mm = call('GET /api/leads').find((l) => l.company === 'Map Mail Dental');
+  assert.ok(mm && mm.email === 'smile.mapmail@gmail.com' && mm.status === 'new' && /NO website/.test(mm.notes), 'no-website business with a map email gets emailed');
+  assert.equal(call('GET /api/leads').find((l) => l.company === 'FB Dental').email, 'fb@fbdental.com.au', 'Facebook page counts as no website');
   const nw = call('GET /api/leads').filter((l) => l.status === 'call' && l.source === 'osm');
   assert.deepEqual(nw.map((l) => [l.company, l.phone]), [['No Web Dental', '08 8111 2222']], 'no-website business goes on the call list');
   assert.equal(await require('../lib/osm').findLeads(3), 0, 'never re-reads a map place');
