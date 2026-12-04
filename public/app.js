@@ -79,7 +79,7 @@ pages.home = async () => {
   const hot = (await api('/leads')).filter((l) => l.status === 'meeting');
   return `
   ${head(on ? 'Your team is working' : 'Your team is paused',
-    on ? `Finds ${s.daily_new_leads} leads a day, emails ${s.work_days === '0123456' ? 'every day' : 'Mon–Fri'} ${s.work_start}:00–${s.work_end}:00 (up to ${s.daily_cap} a day), replies any time, and sends you a report at ${hm(s.report_at || s.work_end)}.` : 'Switch Autopilot on and it will find leads, send emails, follow up and reply on its own.',
+    on ? `Finds ${s.daily_new_leads} leads a day, emails the best ${s.daily_first} ${s.work_days === '0123456' ? 'every day' : 'Mon–Fri'} ${s.work_start}:00–${s.work_end}:00 (up to ${s.daily_cap} a day), replies any time, and sends you a report at ${hm(s.report_at || s.work_end)}.` : 'Switch Autopilot on and it will find leads, send emails, follow up and reply on its own.',
     `<label class="switch"><input type="checkbox" id="ap" ${on ? 'checked' : ''}><span></span>Autopilot</label>`)}
   ${!s.booking_link ? `<div class="banner"><span class="sp"><b>Add your booking link.</b> Interested leads get it automatically, so meetings land in your calendar.</span><a class="btn s" href="#/settings">Add link</a></div>` : ''}
   ${!S.sources ? `<div class="banner"><span class="sp"><b>Add a lead source.</b> Paste a business directory and pick categories for more genuine local leads.</span><a class="btn s" href="#/sources">Add source</a></div>` : ''}
@@ -446,6 +446,7 @@ pages.settings = () => {
     <p class="mute" style="margin-top:0">Adds Google’s exact mobile speed and SEO scores to each website check, so emails can say “Google scores your site 41/100 on mobile”. Free: 25,000 checks a day, no billing. Google Cloud Console → APIs → enable “PageSpeed Insights API” → Credentials → Create API key.</p>
     ${f('psi_key', 'API key', '', 'password')}</div>
   <div class="card"><h2>Sending rules</h2><div class="grid g3">
+    ${f('daily_first', 'New emails a day', 'Best-scoring leads first. Follow-ups are extra.', 'number')}
     ${f('daily_cap', 'Max emails a day', '20–40 is safe for a normal Gmail account.', 'number')}
     ${f('followup_days', 'Follow up after (days)', '', 'number')}
     ${f('max_followups', 'Follow-ups per lead', '', 'number')}</div>

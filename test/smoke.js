@@ -51,7 +51,7 @@ mail.fetchFrom = async () => inbox;
 require('node:dns').promises.resolveMx = async () => [{ exchange: 'mx' }];
 
 const { routes } = require('../lib/app');
-const { run } = require('../lib/db');
+const { run, getSetting, setSetting } = require('../lib/db');
 const call = (k, b = {}, id = 0, q = '') => routes[k](b, id, new URLSearchParams(q));
 
 (async () => {
@@ -105,6 +105,12 @@ const call = (k, b = {}, id = 0, q = '') => routes[k](b, id, new URLSearchParams
   await engine.checkInbox();
   assert.equal(call('GET /api/leads').find((l) => l.email === 'gone@x.com').status, 'bounced');
   assert.ok(/emails sent/.test(engine.report().subject));
+  // new emails a day: once daily_first is reached, waiting leads wait for tomorrow
+  assert.equal(getSetting('max_followups'), '1', 'owner rules applied once');
+  run("INSERT INTO leads(email,name,status,score) VALUES('wait@x.com','Wait','new',90)");
+  setSetting('daily_first', '0');
+  assert.equal(await engine.sendBatch(2), 0, 'no new email over the daily limit');
+  setSetting('daily_first', '5');
   // individuals: personal address on their own site wins over generic inbox
   const { findEmail } = require('../lib/finder');
   assert.equal(await findEmail('janedoe.design', '', 'Jane Doe'), 'jane.doe.design@gmail.com');
@@ -130,7 +136,6 @@ const call = (k, b = {}, id = 0, q = '') => routes[k](b, id, new URLSearchParams
   assert.equal(call('GET /api/signals')[0].need, 'redesign');
   assert.equal((await require('../lib/signals').findSignals()).length, 0, 'never lists a post twice');
   // OpenStreetMap: real businesses with a website → public email; chains and no-website places skipped
-  const { setSetting } = require('../lib/db');
   setSetting('niches', 'Dentists'); setSetting('places', 'Adelaide SA');
   await call('POST /api/brand', { name: 'Acme Web', offer: 'Website redesign', web_service: 'yes' });
   assert.equal(await require('../lib/osm').findLeads(5), 3, '1 with a website + 2 with no website but a map email');
