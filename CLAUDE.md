@@ -30,7 +30,7 @@ Also daily: "Buying signals" (public posts asking for what the brand sells; for 
 Env on Hostinger: `HOST=0.0.0.0`, `APP_PASSWORD` (never write it down). Cron job: every 10 min `wget -q -O /dev/null https://app.goldenliningsolution.com/`.
 
 ## Live settings (Nov 2026)
-gpt-4.1-mini, 5 leads/day, cap 30/day, Australia/Adelaide, Autopilot on, signature set (uses `{name}`), 653 niches × 79 cities (presets/), Web search + Buying signals off, OpenStreetMap on.
+gpt-4.1-mini, 5 leads/day, cap 30/day, Australia/Adelaide, Autopilot on, signature set (uses `{name}`), 653 niches × 79 cities (presets/), Web search + Buying signals off, OpenStreetMap on. Dec 2026: every day 9–5 (work_days 0123456), report 5:30pm (report_at 17.5), no footer/unsubscribe line (owner's choice; AU Spam Act risk explained), subjects aim at an emotion about their business.
 Owner still to add: their name, OpenAI key, Gmail App Password, booking link. Claude never types keys or passwords.
 
 ## Owner preferences
