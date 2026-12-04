@@ -6,13 +6,13 @@ Sells https://goldenliningsolution.com (website redesign, new sites, custom feat
 **Repo:** SAGORWDAS/ai-mos. Branch `app` = this folder = what is deployed. PR #2 adds it to `main` as `marketing-team/` (Auto-fix on). Never push to `main` directly.
 
 ## Flow (every weekday, Adelaide 9–5)
-Find leads (directories → OpenStreetMap (free) → web search, niche × city) → if we sell websites: audit their site, skip modern ones → score → short human email pitching the one service that fits + free website review → 2 follow-ups → read Gmail replies, answer, send booking link → alert owner when meeting-ready → daily report.
+Find leads (directories → OpenStreetMap (free) → web search, niche × city; Dec 2026 owner turned Web search + Buying signals OFF to save cost) → if we sell websites: audit their site, skip modern ones → score → short human email pitching the one service that fits + free website review → 2 follow-ups → read Gmail replies, answer, send booking link → alert owner when meeting-ready → daily report.
 Also daily: "Buying signals" (public posts asking for what the brand sells; for web design: new site/redesign) → poster's business email found → emailed automatically. Never post on platforms.
 
 ## Code
 - `server.js` opens the port first (Hostinger needs listen() < 3s), then loads `lib/app.js` (routes, login, background jobs, static files with hashed asset URLs).
 - `lib/db.js` SQLite (`node:sqlite`) + settings defaults. Hosted data dir: `~/ai-marketing-data` (= `/home/u144242772/domains/app.goldenliningsolution.com/ai-marketing-data`), survives redeploys.
-- `lib/engine.js` autopilot tick, send rules, signature, time zone clock. `lib/agents.js` all AI prompts (HUMAN writing rules). `lib/finder.js` web search + email finding. `lib/signals.js` buying signals. `lib/sources.js` directories. `lib/osm.js` OpenStreetMap leads (Nominatim + Overpass, free, cached bbox/tags). `lib/hunter.js` optional Hunter.io free plan (25/month) swaps info@ for a named decision-maker right before the first email. `lib/audit.js` site check.
+- `lib/engine.js` autopilot tick, send rules, signature, time zone clock. `lib/agents.js` all AI prompts (HUMAN writing rules). `lib/finder.js` web search + email finding. `lib/signals.js` buying signals. `lib/sources.js` directories. `lib/osm.js` OpenStreetMap leads (Nominatim + Overpass with 4 free mirrors, cached bbox/tags): with website → email lead (redesign); no website + phone → "To call" list (new website, only when selling websites; few on the map). `lib/hunter.js` optional Hunter.io free plan (25/month) swaps info@ for a named decision-maker right before the first email. `lib/audit.js` site check.
 - Product type: `agents.sellsWebsites()` (brand.web_service yes/no, else guessed). Reading a website fills brand + roles, signal, niches, places.
 - UI: Inter font (Google Fonts), indigo gradient theme, CSS animations (off with reduced motion).
 - `public/` vanilla JS SPA, no build.

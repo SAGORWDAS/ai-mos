@@ -11,7 +11,7 @@ global.fetch = async (url, opt) => {
   if (url.includes('/api/interpreter')) return new Response(JSON.stringify({ elements: [
     { type: 'node', id: 1, tags: { name: 'Smile Dental', website: 'https://smiledental.test', 'addr:suburb': 'Unley' } },
     { type: 'node', id: 2, tags: { name: 'ChainCo Dental', brand: 'ChainCo', website: 'https://chainco.test' } },
-    { type: 'node', id: 3, tags: { name: 'No Web Dental' } }] }));
+    { type: 'node', id: 3, tags: { name: 'No Web Dental', phone: '08 8111 2222' } }, { type: 'node', id: 4, tags: { name: 'No Phone Dental' } }] }));
   if (url.startsWith('https://smiledental.test')) return new Response(url.endsWith('/contact') ? 'email info@smiledental.test' : 'welcome');
   if (url.startsWith('https://api.hunter.io')) return new Response(JSON.stringify({ data: { emails: [
     { value: 'tom@smiledental.test', first_name: 'Tom', last_name: 'Ng', position: 'Receptionist', confidence: 95 },
@@ -131,10 +131,14 @@ const call = (k, b = {}, id = 0, q = '') => routes[k](b, id, new URLSearchParams
   // OpenStreetMap: real businesses with a website → public email; chains and no-website places skipped
   const { setSetting } = require('../lib/db');
   setSetting('niches', 'Dentists'); setSetting('places', 'Adelaide SA');
+  await call('POST /api/brand', { name: 'Acme Web', offer: 'Website redesign', web_service: 'yes' });
   assert.equal(await require('../lib/osm').findLeads(3), 1);
   const sd = call('GET /api/leads').find((l) => l.company === 'Smile Dental');
   assert.ok(sd && sd.email === 'info@smiledental.test' && sd.source === 'osm');
+  const nw = call('GET /api/leads').filter((l) => l.status === 'call' && l.source === 'osm');
+  assert.deepEqual(nw.map((l) => [l.company, l.phone]), [['No Web Dental', '08 8111 2222']], 'no-website business goes on the call list');
   assert.equal(await require('../lib/osm').findLeads(3), 0, 'never re-reads a map place');
+  assert.equal(call('GET /api/leads').filter((l) => l.status === 'call' && l.source === 'osm').length, 1, 'no duplicate call leads');
   // Hunter: generic inbox → named decision-maker matching the brand's roles, within the monthly limit
   await call('POST /api/brand', { name: 'Acme Cakes', offer: 'cakes', roles: 'owner, director' });
   const hunter = require('../lib/hunter');
