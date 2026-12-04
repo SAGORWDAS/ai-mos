@@ -7,6 +7,7 @@ global.fetch = async (url, opt) => {
   url = String(url);
   if (url.includes('/v1/responses') && opt.body.includes('PUBLIC posts')) return new Response(JSON.stringify({ output: [{ content: [{ type: 'output_text', text: "[{\"url\":\"https://www.airtasker.com/tasks/new-site-1\",\"platform\":\"Airtasker\",\"need\":\"redesign\",\"title\":\"Redesign our plumbing site\",\"summary\":\"Old site, wants mobile\",\"business_website\":\"janedoe.design\"},{\"url\":\"not-a-link\"}]" }] }], usage: {} }));
   if (url.includes('/v1/responses')) return new Response(JSON.stringify({ output: [{ content: [{ type: 'output_text', text: 'Here: [{"company":"Bolt Co","website":"https://boltco.io","contact_name":"Ben","email":"","why":"growing team"}]' }] }], usage: { input_tokens: 500, output_tokens: 200 } }));
+  if (url.startsWith('https://modern.test')) return new Response(url.endsWith('sitemap.xml') ? 'nf' : '<html><head><meta name="viewport" content="width=device-width"><title>Home</title><meta name="description" content="We are a modern dental clinic in Adelaide"><link rel="icon" href="/f.ico"></head><body><form></form><a href="tel:1">call</a><img src=a><img src=b><img src=c> © 2026</body></html>', { status: url.endsWith('sitemap.xml') ? 404 : 200 });
   if (url.startsWith('https://nominatim.openstreetmap.org')) return new Response('[{"boundingbox":["-35.1","-34.7","138.4","138.8"]}]');
   if (url.includes('/api/interpreter')) return new Response(JSON.stringify({ elements: [
     { type: 'node', id: 1, tags: { name: 'Smile Dental', website: 'https://smiledental.test', 'addr:suburb': 'Unley' } },
@@ -64,7 +65,7 @@ const call = (k, b = {}, id = 0, q = '') => routes[k](b, id, new URLSearchParams
   assert.equal((await call('POST /api/outreach/draft', { ids: [1] })).drafted, 1);
   const d = call('GET /api/messages', {}, 0, 'status=draft')[0];
   assert.equal((await call('POST /api/messages/send', { ids: [d.id] })).sent, 1);
-  assert.ok(sent[0].text.includes('unsubscribe'));
+  assert.ok(!sent[0].text.includes('--'), 'no footer by default');
   assert.ok(sent[0].text.includes('Sam Lee\nAcme Cakes'), 'signature added');
   // follow-up becomes due after N days
   run("UPDATE leads SET last_contacted=datetime('now','-5 days')");
@@ -83,7 +84,7 @@ const call = (k, b = {}, id = 0, q = '') => routes[k](b, id, new URLSearchParams
   assert.ok(st.usage.total > 0 && !st.settings.openai_key.startsWith('sk'));
   // ---- autopilot ----
   const engine = require('../lib/engine');
-  await call('POST /api/settings', { autopilot: '1', signals: '0', osm: '0', work_start: '0', work_end: '24', booking_link: 'https://cal.com/sam' });
+  await call('POST /api/settings', { autopilot: '1', signals: '0', osm: '0', work_start: '0', work_end: '24', work_days: '0123456', booking_link: 'https://cal.com/sam' });
   inbox = [];
   sent.length = 0;
   await engine.tick();
@@ -157,6 +158,9 @@ const call = (k, b = {}, id = 0, q = '') => routes[k](b, id, new URLSearchParams
   assert.equal(sellsWebsites({ offer: 'cakes' }), false);
   assert.equal(sellsWebsites({ services: 'Website redesign: old sites' }), true);
   assert.equal(sellsWebsites({ offer: 'web design', web_service: 'no' }), false);
+  // deep check: a modern-looking site still gets exact, specific reasons
+  const deep = await auditSite('https://modern.test');
+  assert.ok(!/no obvious issues/.test(deep) && /Page title is just "Home"/.test(deep) && /H1/.test(deep) && /alt text/.test(deep), deep);
   console.log('smoke test passed ✓');
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -48,6 +48,7 @@ function md(src) {
   return html + (list ? '</ul>' : '');
 }
 const ago = (t) => { if (!t) return ''; const d = new Date(t.includes('T') ? t : t.replace(' ', 'T') + 'Z'); return d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+const hm = (h) => { h = parseFloat(h) || 0; const H = Math.floor(h), M = Math.round((h - H) * 60); return `${(H % 12) || 12}:${String(M).padStart(2, '0')}${H < 12 ? 'am' : 'pm'}`; };
 const bgMsg = (r, what) => toast(r.started ? `${what} started. Results show on Home in a few minutes.` : `Busy: ${r.busy}. Try again shortly.`, !r.started);
 const copy = (text) => navigator.clipboard.writeText(text).then(() => toast('Copied'));
 const host = (u) => { try { return new URL(u).host.replace(/^www\./, ''); } catch { return u; } };
@@ -78,7 +79,7 @@ pages.home = async () => {
   const hot = (await api('/leads')).filter((l) => l.status === 'meeting');
   return `
   ${head(on ? 'Your team is working' : 'Your team is paused',
-    on ? `Finds ${s.daily_new_leads} leads a day, emails Mon–Fri ${s.work_start}:00–${s.work_end}:00 (up to ${s.daily_cap} a day), replies any time, and sends you a report at ${s.work_end}:00.` : 'Switch Autopilot on and it will find leads, send emails, follow up and reply on its own.',
+    on ? `Finds ${s.daily_new_leads} leads a day, emails ${s.work_days === '0123456' ? 'every day' : 'Mon–Fri'} ${s.work_start}:00–${s.work_end}:00 (up to ${s.daily_cap} a day), replies any time, and sends you a report at ${hm(s.report_at || s.work_end)}.` : 'Switch Autopilot on and it will find leads, send emails, follow up and reply on its own.',
     `<label class="switch"><input type="checkbox" id="ap" ${on ? 'checked' : ''}><span></span>Autopilot</label>`)}
   ${!s.booking_link ? `<div class="banner"><span class="sp"><b>Add your booking link.</b> Interested leads get it automatically, so meetings land in your calendar.</span><a class="btn s" href="#/settings">Add link</a></div>` : ''}
   ${!S.sources ? `<div class="banner"><span class="sp"><b>Add a lead source.</b> Paste a business directory and pick categories for more genuine local leads.</span><a class="btn s" href="#/sources">Add source</a></div>` : ''}
@@ -274,7 +275,7 @@ pages.outreach = async () => {
   ${drafts.length ? drafts.map((m) => `<div class="mail" data-id="${m.id}"><div class="to row"><span class="sp">To <b>${esc(m.name || m.company || '')}</b> &lt;${esc(m.email)}&gt;</span><span class="pill ${m.kind === 'reply' ? 'ok' : m.kind === 'followup' ? 'warn' : 'acc'}">${m.kind === 'first' ? 'first email' : m.kind}</span></div>
     <input class="subj" value="${esc(m.subject)}" style="margin-bottom:10px;font-weight:600"><textarea class="body">${esc(m.body)}</textarea>
     ${m.error ? `<div class="pill bad" style="margin-top:10px">Last error: ${esc(m.error)}</div>` : ''}
-    <div class="row" style="margin-top:12px"><span class="mute sp">${m.kind !== 'reply' ? 'An unsubscribe line is added automatically.' : ''}</span><button class="btn s ghost danger del">Discard</button><button class="btn s p send">Send</button></div></div>`).join('')
+    <div class="row" style="margin-top:12px"><span class="mute sp"></span><button class="btn s ghost danger del">Discard</button><button class="btn s p send">Send</button></div></div>`).join('')
     : `<div class="card empty">No drafts waiting.</div>`}
   <h3>Recently sent</h3>
   <div class="card">${sent.length ? `<table><tbody>${sent.slice(0, 30).map((m) => `<tr><td><b>${esc(m.name || m.company || m.email)}</b><div class="mute">${esc(m.email)}</div></td><td>${esc(m.subject)}<div class="mute">${m.kind}</div></td><td class="mute" style="text-align:right">${ago(m.sent_at)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Nothing sent yet.</div>'}</div>`;
@@ -433,17 +434,22 @@ pages.settings = () => {
     ${f('report_to', 'Alerts and report go to', 'Leave empty to use your Gmail.', 'email')}
     ${f('daily_new_leads', 'New leads per day', '', 'number')}
     ${f('min_score', 'Only email leads scoring at least', 'Fit score, 0–100.', 'number')}
-    ${f('work_start', 'Send emails from (hour)', 'Monday to Friday.', 'number')}
-    ${f('work_end', 'Until (hour)', 'Your daily report is sent then.', 'number')}
+    <div class="f"><label>Send emails on</label><select name="work_days">${[['12345', 'Monday to Friday'], ['0123456', 'Every day']].map(([v, l]) => `<option value="${v}" ${s.work_days === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    ${f('work_start', 'Send emails from (hour)', '', 'number')}
+    ${f('work_end', 'Until (hour)', '', 'number')}
+    ${f('report_at', 'Daily report at (hour)', '17.5 = 5:30pm. Sent to your inbox.', 'number')}
     ${f('timezone', 'Time zone', 'Hours follow this zone, e.g. Australia/Adelaide, Australia/Sydney.')}</div></div>
   <div class="card"><div class="row"><h2 class="sp">Hunter.io <span class="mute" style="font-size:14px;font-weight:400">optional, free plan</span></h2>${badge(!!s.hunter_key)}</div>
     <p class="mute" style="margin-top:0">Finds the owner’s or manager’s own email when a business only shows info@ or hello@. Free plan: 25 searches a month, no card. Only used on leads about to be emailed. Sign up at hunter.io → API → copy key.</p>
     <div class="grid g2">${f('hunter_key', 'API key', '', 'password')}${f('hunter_monthly', 'Max searches a month', 'Keep at 25 to stay free.', 'number')}</div></div>
+  <div class="card"><div class="row"><h2 class="sp">Google PageSpeed <span class="mute" style="font-size:14px;font-weight:400">optional, free</span></h2>${badge(!!s.psi_key)}</div>
+    <p class="mute" style="margin-top:0">Adds Google’s exact mobile speed and SEO scores to each website check, so emails can say “Google scores your site 41/100 on mobile”. Free: 25,000 checks a day, no billing. Google Cloud Console → APIs → enable “PageSpeed Insights API” → Credentials → Create API key.</p>
+    ${f('psi_key', 'API key', '', 'password')}</div>
   <div class="card"><h2>Sending rules</h2><div class="grid g3">
     ${f('daily_cap', 'Max emails a day', '20–40 is safe for a normal Gmail account.', 'number')}
     ${f('followup_days', 'Follow up after (days)', '', 'number')}
     ${f('max_followups', 'Follow-ups per lead', '', 'number')}</div>
-    ${f('footer', 'Footer on outreach emails', 'Keep an opt-out line. Anti-spam laws require it.')}</div>
+    ${f('footer', 'Footer on outreach emails', 'Optional line under outreach emails (e.g. an opt-out). Empty = none.')}</div>
     <div class="f" style="margin-top:14px"><label>Your email signature</label><textarea name="signature" style="min-height:96px" placeholder="${esc([s.sender_name || 'Your name', S.brand.name || 'Business', 'Website · phone'].join('\n'))}">${esc(s.signature || '')}</textarea><div class="hint">Added under every email the team sends, including replies. {name} becomes “Your name” above. Leave empty to use your name, business and website.</div></div>
   <button class="btn p">Save settings</button></form>
   ${S.cronPath ? `<div class="card"><h2>Keep it running (hosting)</h2><p class="mute" style="margin-top:0">In your hosting panel, add a cron job that runs every 10 minutes and opens this link. It wakes the app so autopilot never pauses. Keep the link private.</p><code style="word-break:break-all">${esc(location.origin + S.cronPath)}</code></div>` : ''}
