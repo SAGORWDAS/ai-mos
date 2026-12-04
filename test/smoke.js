@@ -111,6 +111,11 @@ const call = (k, b = {}, id = 0, q = '') => routes[k](b, id, new URLSearchParams
   setSetting('daily_first', '0');
   assert.equal(await engine.sendBatch(2), 0, 'no new email over the daily limit');
   setSetting('daily_first', '5');
+  assert.equal(getSetting('min_score'), '60');
+  assert.ok(/reply "no"/.test(getSetting('footer')), 'opt-out line set once');
+  run("INSERT INTO leads(email,status,score,created) VALUES('old@x.com','new',90,datetime('now','-20 days'))");
+  await engine.prospect();
+  assert.equal(call('GET /api/leads').find((l) => l.email === 'old@x.com').status, 'skipped', 'old unpicked lead dropped');
   // individuals: personal address on their own site wins over generic inbox
   const { findEmail } = require('../lib/finder');
   assert.equal(await findEmail('janedoe.design', '', 'Jane Doe'), 'jane.doe.design@gmail.com');

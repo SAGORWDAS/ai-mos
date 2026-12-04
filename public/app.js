@@ -447,6 +447,7 @@ pages.settings = () => {
     ${f('psi_key', 'API key', '', 'password')}</div>
   <div class="card"><h2>Sending rules</h2><div class="grid g3">
     ${f('daily_first', 'New emails a day', 'Best-scoring leads first. Follow-ups are extra.', 'number')}
+    ${f('lead_expiry_days', 'Drop unpicked leads after (days)', 'Leads never in the daily best are removed.', 'number')}
     ${f('daily_cap', 'Max emails a day', '20–40 is safe for a normal Gmail account.', 'number')}
     ${f('followup_days', 'Follow up after (days)', '', 'number')}
     ${f('max_followups', 'Follow-ups per lead', '', 'number')}</div>
